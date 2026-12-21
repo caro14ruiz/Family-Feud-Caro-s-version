@@ -78,6 +78,15 @@ main{position:fixed;inset:0;display:grid}
 .tiembla{animation:tiembla .5s}
 @keyframes tiembla{20%,60%{transform:translateX(calc(-1*var(--u)))}40%,80%{transform:translateX(calc(1*var(--u)))}}
 #aviso{position:fixed;left:50%;top:50%;translate:-50% -50%;z-index:4;font:400 calc(8*var(--u))/1 var(--t);color:#fff;padding:.4em .8em;border-radius:.4em;outline:calc(.8*var(--u)) solid var(--claro);text-align:center;width:max-content;max-width:86vw;animation:entra .35s cubic-bezier(.2,1.6,.4,1)}
+.letras{position:fixed;inset:0;z-index:4;display:flex;align-items:center;justify-content:center;pointer-events:none;font:400 calc(12*var(--u))/1 var(--t);color:var(--claro);-webkit-text-stroke:calc(1.6*var(--u)) var(--tinta);paint-order:stroke fill;white-space:pre;animation:sale .35s var(--d,1.7s) both}
+.letras span{display:inline-block;animation:salta .5s calc(var(--i)*55ms) infinite alternate ease-in-out}
+.letras.chica{font-size:calc(8*var(--u))}.letras.amar{color:var(--acento)}.letras.rosa{color:#ff9dbf}
+.letras.tiem span{animation:vibra .09s calc(var(--i)*13ms) infinite alternate}
+.letras.cae span{animation:cae 1.6s calc(var(--i)*70ms) both}
+@keyframes sale{to{opacity:0;transform:scale(.8)}}
+@keyframes salta{from{transform:translateY(8%) rotate(-4deg)}to{transform:translateY(-22%) rotate(4deg)}}
+@keyframes vibra{from{transform:translate(-3%,2%)}to{transform:translate(3%,-3%)}}
+@keyframes cae{0%{transform:none}50%{transform:translateY(12%) rotate(8deg)}100%{transform:translateY(70%) rotate(24deg)}}
 #reloj{position:fixed;right:calc(2*var(--u));top:calc(1*var(--u));z-index:4;width:calc(11*var(--u));height:calc(11*var(--u));border-radius:50%;background:var(--claro);border:calc(1*var(--u)) solid var(--acento);display:grid;place-items:center;font:400 calc(6*var(--u))/1 var(--t)}
 #reloj.fin{background:var(--mal);color:#fff}
 canvas{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:6}
@@ -174,6 +183,12 @@ function pie() { const s = $('#est'); $('#son').hidden = Sonido.listo();
 let tg, ta, tr;
 function equis(n) { clearTimeout(tg); $('#gx').innerHTML = GX.repeat(n); document.querySelectorAll('main').forEach(m => { m.classList.remove('tiembla'); void m.offsetWidth; m.classList.add('tiembla'); }); tg = setTimeout(() => $('#gx').innerHTML = '', 1500); }
 function aviso(t, c) { clearTimeout(ta); const a = $('#aviso'); a.hidden = true; void a.offsetWidth; a.textContent = t; a.style.background = c; a.hidden = false; ta = setTimeout(() => a.hidden = true, 1900); }
+// Cada botón de sonido también se ve en la pantalla
+function letras(t, c = '', s = 1.7) { quitaLetras(); const d = document.createElement('div'); d.className = 'letras ' + c; d.style.setProperty('--d', s + 's'); d.setAttribute('aria-hidden', 'true');
+  [...t].forEach((l, i) => { const e = document.createElement('span'); e.textContent = l; e.style.setProperty('--i', i); d.append(e); }); document.body.append(d); setTimeout(() => d.remove(), s * 1000 + 400); }
+function quitaLetras() { document.querySelectorAll('.letras').forEach(e => e.remove()); }
+const VISUAL = { bien() { letras('¡Correcto!', 'amar', 1.2); fiesta(); }, mal() { equis(1); }, timbre() { letras('¡Ring!', 'tiem amar', 1); }, redoble() { letras('Y la respuesta es…', 'tiem chica', 2.7); fiesta(3200); },
+  aplausos() { letras('¡Bravo!', 'rosa', 2.6); confeti(90); }, risas() { letras('¡Ja, ja, ja!', 'amar', 2); }, triste() { letras('Ay, no…', 'cae', 2.2); }, fanfarria() { letras('¡Tará!', 'amar', 2.2); confeti(); fiesta(3000); }, tema() { fiesta(8200); } };
 function paraReloj() { clearInterval(tr); $('#reloj').hidden = true; }
 function reloj(s) { paraReloj(); if (!s) return; const r = $('#reloj'), fin = Date.now() + s * 1000; r.hidden = false; r.classList.remove('fin'); let u = s; r.textContent = s; Sonido.tocar('tic');
   tr = setInterval(() => { const q = Math.ceil((fin - Date.now()) / 1000); if (q === u) return; u = q; r.textContent = Math.max(0, q);
@@ -190,18 +205,20 @@ const FX = {
   timbre(d) { Sonido.tocar('timbre'); aviso(`¡${E.equipos[d.e].n}!`, COL[d.e]); const s = $$('.eq')[d.e]; s.classList.remove('primero'); void s.offsetWidth; s.classList.add('primero'); },
   puntos(d) { paraReloj(); fiesta(4000); Sonido.tocar('puntos'); setTimeout(() => Sonido.tocar('aplausos'), 700); aviso(`+${d.p} ${E.equipos[d.e].n}`, COL[d.e]); confeti(120); },
   ganador() { paraReloj(); Sonido.tocar('fanfarria'); setTimeout(() => Sonido.tocar('aplausos'), 1500); confeti(320); setTimeout(confeti, 1400); },
-  confeti() { confeti(); }, reloj(d) { reloj(d.s); }, callar() { Sonido.callar(); paraReloj(); }, sonido(d) { Sonido.tocar(d.s); },
+  confeti() { confeti(); }, reloj(d) { reloj(d.s); }, callar() { Sonido.callar(); quitaLetras(); paraReloj(); }, sonido(d) { Sonido.tocar(d.s); VISUAL[d.s]?.(); },
   armado() { Sonido.tocar('armado'); }, pregunta() { Sonido.tocar('pregunta'); }, cambio() { paraReloj(); Sonido.tocar('cambio'); }
 };
 
 /* Conexión */
+const acc = d => info?.clave && fetch('/api/accion', { method: 'POST', headers: { 'x-clave': encodeURIComponent(info.clave) }, body: JSON.stringify(d) }).catch(() => {});
 let es;
+const avisaAudio = () => acc({ a: 'audio', v: Sonido.listo() });
 function conecta() { es?.close(); es = new EventSource('/vivo?rol=tablero&k=' + encodeURIComponent(info.clave || ''));
 es.addEventListener('estado', e => { E = JSON.parse(e.data); vivo = true; pinta(); });
 es.addEventListener('fx', e => { const d = JSON.parse(e.data); if (E) FX[d.t]?.(d); });
-es.onopen = () => { vivo = true; pie(); }; es.onerror = () => { vivo = false; pie(); if (es.readyState === 2) setTimeout(entra, 3000); }; }
+es.onopen = () => { vivo = true; pie(); avisaAudio(); }; es.onerror = () => { vivo = false; pie(); if (es.readyState === 2) setTimeout(entra, 3000); }; }
 async function entra() { try { if (await pedirInfo()) conecta(); } catch { setTimeout(entra, 3000); } }
-$('#puerta').onsubmit = async e => { e.preventDefault(); K = $('#kk').value.trim(); $('#km').textContent = ''; if (!K) return; const v = K; await entra(); if (info?.clave) try { localStorage.kt = v; } catch {} };
+$('#puerta').onsubmit = async e => { e.preventDefault(); Sonido.activar(); K = $('#kk').value.trim(); $('#km').textContent = ''; if (!K) return; const v = K; await entra(); if (info?.clave) try { localStorage.kt = v; } catch {} };
 entra();
 // Mientras el tablero está abierto, avisa al hosting gratuito que el juego sigue en uso.
 setInterval(() => { if (info?.enLinea) fetch('/api/info').catch(() => {}); }, 300000);
@@ -210,9 +227,11 @@ const despierta = () => { if (!document.hidden) navigator.wakeLock?.request('scr
 document.addEventListener('visibilitychange', despierta); addEventListener('pointerdown', despierta, { once: true }); despierta();
 
 
-$('#son').onclick = async () => { document.documentElement.requestFullscreen?.().catch(() => {}); await Sonido.activar(); Sonido.tocar('bien'); pie(); };
+Sonido.alCambiar = () => { pie(); avisaAudio(); };
+$('#son').onclick = async () => { const s = Sonido.activar(); document.documentElement.requestFullscreen?.()?.catch(() => {}); await s; Sonido.tocar('bien'); pie(); };
+// Cualquier toque o tecla en el tablero también enciende el sonido
+for (const ev of ['pointerup', 'keydown']) addEventListener(ev, e => { if (!Sonido.listo() && e.target.id !== 'son') Sonido.activar().then(pie); });
 /* Teclado de respaldo, solo en la computadora del juego */
-const acc = d => info?.clave && fetch('/api/accion', { method: 'POST', headers: { 'x-clave': encodeURIComponent(info.clave) }, body: JSON.stringify(d) });
 addEventListener('keydown', e => { if (e.repeat || e.ctrlKey || e.metaKey || e.altKey || /SELECT|BUTTON|INPUT/.test(e.target.tagName)) return; const k = e.key.toLowerCase();
   if (k === 'q') { verQR = !verQR; if (E) pinta(); } else if (k === 'f') document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.();
   else if (!E) return; else if (k >= '1' && k <= '8') acc({ a: 'revelar', i: k - 1, v: !E.rev[k - 1] }); else if (k === 'x') acc({ a: 'x' }); else if (k === ' ') { e.preventDefault(); acc({ a: 'visible', v: !E.visible }); } });

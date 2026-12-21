@@ -38,6 +38,7 @@ const clave = CLAVE_ENV || guardada.clave || crypto.randomBytes(4).toString('hex
 const codBoton = crypto.createHash('sha256').update('boton:' + clave).digest('hex').slice(0, 8);
 let E = { ...nueva(), ...(guardada.E || {}), armado: false };
 let historia = [];
+let audio = null; // ¿el tablero ya puede sonar? null = no se sabe
 let tGuardar;
 const persistir = () => { clearTimeout(tGuardar); tGuardar = setTimeout(() => guardar(F_EST, { clave, E }), 200); };
 
@@ -48,7 +49,7 @@ const clientes = new Set();
 const cuantos = f => [...clientes].filter(f).length;
 function vista(c) {
   const host = c.rol === 'host', { q, usadas, ...r } = E;
-  return { ...r, bote: bote(), deshacer: historia.length, bancoV, arranque: ARRANQUE, enLinea: EN_LINEA, usadas: host ? usadas : undefined,
+  return { ...r, bote: bote(), deshacer: historia.length, bancoV, arranque: ARRANQUE, audio: cuantos(c => c.rol === 'tablero') ? audio : null, enLinea: EN_LINEA, usadas: host ? usadas : undefined,
     // Solo el host recibe las respuestas que siguen tapadas.
     q: q && { id: q.id, q: host || E.visible ? q.q : null, r: q.r.map((a, i) => host || E.rev[i] ? a : null) },
     con: { host: cuantos(c => c.rol === 'host'), tablero: cuantos(c => c.rol === 'tablero'),
@@ -68,7 +69,7 @@ function cargar(p) {
 }
 const SONIDOS = ['bien', 'mal', 'timbre', 'redoble', 'aplausos', 'fanfarria', 'tema', 'triste', 'risas'];
 // Cada acción devuelve false si no hizo nada. Las de SIN_HISTORIA no se pueden deshacer.
-const SIN_HISTORIA = new Set(['sonido', 'confeti', 'reloj', 'armar', 'callar', 'pantalla']);
+const SIN_HISTORIA = new Set(['sonido', 'confeti', 'reloj', 'armar', 'callar', 'pantalla', 'audio']);
 const ACC = {
   cargar: d => { const p = banco.find(p => p.id === d.id); if (!p) return false; cargar(p); fx('cambio'); },
   siguiente: () => { const p = banco.find(p => !E.usadas.includes(p.id)); if (!p) return false; cargar(p); fx('cambio'); },
@@ -97,6 +98,7 @@ const ACC = {
   pantalla: d => { if (!['lobby', 'juego'].includes(d.p)) return false; E.pantalla = d.p; },
   reloj: d => { fx('reloj', { s: num(d.s, 0, 120) }); },
   sonido: d => { if (!SONIDOS.includes(d.s)) return false; fx('sonido', { s: d.s }); },
+  audio: d => { if (audio === !!d.v) return false; audio = !!d.v; },
   callar: () => { fx('callar'); }, confeti: () => { fx('confeti'); },
   // Si el servidor web se reinició a media fiesta, el celular del host le devuelve la partida.
   restaurar: d => {

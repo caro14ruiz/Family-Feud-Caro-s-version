@@ -46,7 +46,7 @@ label{display:grid;gap:4px;font-weight:600}
 <div class="g"><button id="des" data-a='{"a":"deshacer"}'>Deshacer</button><button class="p" data-a='{"a":"siguiente"}' id="sig">Siguiente pregunta</button></div>
 <h2>Valor de la ronda</h2><div class="g seg" style="--n:3" id="mu"><button>Normal</button><button>Dobles</button><button>Triples</button></div>
 <h2>Reloj</h2><div class="g" style="--n:4"><button data-a='{"a":"reloj","s":5}'>5 s</button><button data-a='{"a":"reloj","s":10}'>10 s</button><button data-a='{"a":"reloj","s":30}'>30 s</button><button data-a='{"a":"reloj","s":0}'>Parar</button></div>
-<h2>Sonidos y animaciones</h2><div class="g" style="--n:3" id="so"></div>
+<h2>Sonidos y animaciones</h2><p id="sinson" style="margin:0;background:var(--acento);border-radius:12px;padding:12px;font-weight:600" hidden>El tablero está en silencio. Toca “Activar sonido” en la pantalla del proyector.</p><div class="g" style="--n:3" id="so"></div><button id="aqui" aria-pressed="false"></button>
 </main>
 
 <main id="t-preg" hidden><button class="p" id="nuevaq">Agregar pregunta</button>
@@ -62,7 +62,7 @@ label{display:grid;gap:4px;font-weight:600}
 <h2>Partida nueva</h2><p style="margin:0">Borra puntos y preguntas usadas. Los nombres se quedan.</p><button id="rei" style="color:#b00d20">Empezar de cero</button></main>
 <nav><button data-t="juego" class="sel">Juego</button><button data-t="preg">Preguntas</button><button data-t="aj">Ajustes</button></nav></div>
 <div id="msg" role="status" hidden></div>
-<script>
+<script src="sonidos.js"></script><script>
 {
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
@@ -89,7 +89,7 @@ function pinta() {
   $('#res').innerHTML = hay ? E.q.r.map((r, i) => `<button data-i="${i}" class="${E.rev[i] ? 'on' : ''}" aria-pressed="${E.rev[i]}"><b>${i + 1}</b><span>${esc(r.t)}</span><em>${+r.p}</em></button>`).join('') : '';
   $('#x').textContent = `X  (${E.x} de 3)`; $('#x').disabled = !hay; $('#qx').disabled = !E.x; $('#des').disabled = !E.deshacer;
   $$('#mu button').forEach((m, i) => m.classList.toggle('sel', E.mult === i + 1));
-  const l = $('#linea'); l.hidden = !!E.con.tablero; l.textContent = 'El tablero no está abierto en la computadora';
+  const l = $('#linea'), mudo = E.con.tablero && E.audio === false; l.hidden = E.con.tablero && !mudo; l.textContent = mudo ? 'Tablero sin sonido: toca “Activar sonido” en su pantalla' : 'El tablero no está abierto'; $('#sinson').hidden = !mudo;
   $('#cx').textContent = `Tablero: ${E.con.tablero ? 'conectado' : 'sin abrir'}. Botón de ${a.n}: ${E.con.botones[0] ? 'conectado' : 'sin conectar'}. Botón de ${b.n}: ${E.con.botones[1] ? 'conectado' : 'sin conectar'}.`;
   if (E.bancoV !== bv) { bv = E.bancoV; api('/api/preguntas').then(d => { if (d) { B = d; lista(); } }); } else lista();
 }
@@ -110,6 +110,9 @@ document.addEventListener('click', async e => { const b = e.target.closest('butt
   else if (b.dataset.t) tab(b.dataset.t);
   else if (b.dataset.ju) { acc({ a: 'cargar', id: b.dataset.ju }); tab('juego'); }
   else if (b.dataset.ed) editar(B.find(p => p.id === b.dataset.ed)); });
+/* Plan B: el mismo sonido en este celular, por ejemplo con una bocina Bluetooth */
+let aqui = false; const pintaAqui = () => { $('#aqui').textContent = aqui ? 'Sonido en este celular: encendido' : 'Sonido en este celular: apagado'; $('#aqui').classList.toggle('sel', aqui); $('#aqui').setAttribute('aria-pressed', aqui); };
+$('#aqui').onclick = async () => { aqui = !aqui; pintaAqui(); if (aqui) { await Sonido.activar(); Sonido.tocar('bien'); } else Sonido.callar(); }; pintaAqui();
 $('#x').onclick = () => acc({ a: 'x' }); $('#ver').onclick = () => acc({ a: 'visible', v: !E.visible }); $('#arm').onclick = () => acc({ a: 'armar', v: !E.armado });
 [0, 1].forEach(i => { $('#t' + i).onclick = () => acc({ a: 'turno', e: E.turno === i ? null : i }); $('#d' + i).onclick = () => acc({ a: 'dar', e: i }); });
 $$('#mu button').forEach((b, i) => b.onclick = () => acc({ a: 'mult', v: i + 1 }));
@@ -138,6 +141,7 @@ const copiaBanco = async () => { if (E.enLinea) { const d = await api('/api/preg
 const despierta = () => { if (!document.hidden) navigator.wakeLock?.request('screen').catch(() => {}); };
 document.addEventListener('visibilitychange', despierta); addEventListener('pointerdown', despierta, { once: true }); despierta();
 function conecta() { es?.close(); es = new EventSource('/vivo?rol=host&k=' + encodeURIComponent(K || '')); es.addEventListener('estado', e => { E = JSON.parse(e.data); if (E.enLinea) respaldo(); pinta(); });
+  es.addEventListener('fx', e => { if (!aqui) return; const d = JSON.parse(e.data), m = { x: 'mal', ganador: 'fanfarria' }; d.t === 'callar' ? Sonido.callar() : Sonido.tocar(d.t === 'sonido' ? d.s : m[d.t] || d.t); });
   es.onerror = () => { if (es.readyState === 2) return api('/api/preguntas').then(d => d && setTimeout(conecta, 1000)); $('#linea').hidden = false; $('#linea').textContent = 'Reconectando…'; }; }
 document.addEventListener('visibilitychange', () => { if (!document.hidden) conecta(); });
 K ? conecta() : malo();

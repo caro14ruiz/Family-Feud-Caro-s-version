@@ -4,8 +4,11 @@ const Sonido = (() => {
   const listo = () => ac?.state === 'running';
   async function activar() {
     if (!ac) {
+      // En iPhone, que suene aunque el interruptor esté en silencio
+      try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch {}
       ac = new (window.AudioContext || window.webkitAudioContext)();
       sal = ac.createDynamicsCompressor(); sal.connect(ac.destination); nuevoBus();
+      ac.onstatechange = () => api.alCambiar?.();
       ruido = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate);
       const d = ruido.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
     }
@@ -53,5 +56,9 @@ const Sonido = (() => {
     cambio() { golpe(0, .3, .2, 700, .6); },
     tic() { golpe(0, .03, .5, 2600, 4); nota(1200, 0, .04, .2, 'square'); }
   };
-  return { activar, listo, callar, tocar: n => { if (listo() && S[n]) S[n](); } };
+  const VOL = { aplausos: 3.2, redoble: 2.2, risas: 1.8, triste: 1.3 };
+  const api = { activar, listo, callar, tocar: n => { if (!listo() || !S[n]) return;
+    if (!VOL[n]) return S[n]();
+    const base = bus, g = ac.createGain(); g.gain.value = VOL[n]; g.connect(base); bus = g; try { S[n](); } finally { bus = base; } } };
+  return api;
 })();
