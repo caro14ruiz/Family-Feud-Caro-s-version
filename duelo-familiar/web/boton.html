@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="es-MX"><head><meta charset="utf-8"><title>Botón · Duelo Familiar</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><link rel="stylesheet" href="comun.css">
+<style>
+body{background:var(--fondo);display:grid;overscroll-behavior:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+#elige{padding:max(24px,env(safe-area-inset-top)) 20px 24px;display:grid;align-content:center;gap:14px;max-width:520px;width:100%;margin:auto}
+#elige h1{font:400 40px/1 var(--t);margin:0}#elige p{margin:0 0 8px}
+#elige button{border:0;border-radius:18px;padding:22px;font:400 28px/1.1 var(--t);color:#fff;background:var(--a2)}
+#elige button:nth-of-type(2){background:var(--b2)}#elige button:nth-of-type(3){background:var(--acento);color:var(--tinta)}
+#juego{height:100dvh;display:grid;grid-template-rows:auto 1fr;background:var(--tinta)}
+header{color:#fff;display:flex;justify-content:space-between;align-items:center;gap:10px;padding:max(8px,env(safe-area-inset-top)) 16px 8px}
+header b{font-size:18px}header button{background:none;border:2px solid #ffffff66;color:#fff;border-radius:9em;min-height:44px;padding:0 16px}
+#z{display:grid;grid-auto-rows:1fr;gap:14px;padding:6px 14px max(18px,env(safe-area-inset-bottom))}
+#z button{--k:var(--a);--k2:var(--a2);border:0;border-radius:28px;background:var(--k);color:#fff;box-shadow:0 14px 0 var(--k2);display:grid;place-content:center;justify-items:center;gap:8px;touch-action:none;margin-bottom:14px;padding:16px}
+#z button[data-e="1"]{--k:var(--b);--k2:var(--b2)}
+#z strong{font:400 clamp(34px,11vw,72px)/1 var(--t);overflow-wrap:anywhere}#z span{font-size:20px;font-weight:600}
+#z .baja{transform:translateY(12px);box-shadow:0 2px 0 var(--k2)}
+#z .espera{opacity:.45}#z .gano{background:var(--acento);color:var(--tinta);box-shadow:0 14px 0 #d9ab3a;animation:p .35s 5 alternate}
+@keyframes p{to{transform:scale(1.03)}}
+@media(orientation:landscape){#z{grid-auto-flow:column;grid-auto-columns:1fr}}
+</style></head><body>
+<section id="elige"><h1>¿De quién es este botón?</h1><p>Usa un celular por equipo, o uno solo en medio para los dos.</p>
+<button data-m="0">Equipo A</button><button data-m="1">Equipo B</button><button data-m="2">Los dos en este celular</button></section>
+<section id="juego" hidden><header><b id="est" role="status"></b><button id="cambiar">Cambiar</button></header><div id="z"></div></section>
+<script>
+{
+const $ = s => document.querySelector(s); let E, es, modo = null;
+let C = new URLSearchParams(location.search).get('b'); try { if (C) localStorage.b = C; else C = localStorage.b; } catch {} C = C || '';
+const pinta = () => { if (!E) return; document.querySelectorAll('#elige [data-m="0"],#elige [data-m="1"]').forEach((b, i) => b.textContent = E.equipos[i].n);
+  $('#est').textContent = E.primero !== null ? `Primero: ${E.equipos[E.primero].n}` : E.armado ? '¡Ya!' : 'Espera al host';
+  document.querySelectorAll('#z button').forEach(b => { const e = +b.dataset.e, g = E.primero === e; b.querySelector('strong').textContent = E.equipos[e].n;
+    b.className = g ? 'gano' : E.armado ? '' : 'espera'; b.querySelector('span').textContent = g ? '¡Fuiste primero!' : E.primero !== null ? 'Te ganaron' : E.armado ? '¡Presiona!' : 'Todavía no'; }); };
+function conecta() { es?.close(); es = new EventSource('/vivo?rol=boton&k=' + encodeURIComponent(C) + '&e=' + (modo ?? 0)); es.addEventListener('estado', e => { E = JSON.parse(e.data); pinta(); }); es.onerror = () => { $('#est').textContent = 'Reconectando…'; if (es.readyState === 2) setTimeout(() => modo !== null && es.readyState === 2 && conecta(), 3000); }; }
+function elige(m) { modo = m; try { m === null ? localStorage.removeItem('modo') : localStorage.modo = m; } catch {}
+  $('#elige').hidden = m !== null; $('#juego').hidden = m === null; if (m === null) return es?.close();
+  $('#z').innerHTML = (m === 2 ? [0, 1] : [m]).map(e => `<button data-e="${e}"><strong></strong><span></span></button>`).join(''); pinta(); conecta(); }
+document.querySelectorAll('#elige button').forEach(b => b.onclick = () => elige(+b.dataset.m)); $('#cambiar').onclick = () => elige(null);
+const pulsa = b => { b.classList.add('baja'); setTimeout(() => b.classList.remove('baja'), 180); if (!E?.armado) return; navigator.vibrate?.(60);
+  fetch('/api/boton', { method: 'POST', body: JSON.stringify({ e: +b.dataset.e, k: C }) }).then(r => r.json()).then(r => r.gana && navigator.vibrate?.([80, 50, 200])).catch(() => { $('#est').textContent = 'Sin conexión'; }); };
+$('#z').addEventListener('pointerdown', e => { const b = e.target.closest('button'); if (b) { e.preventDefault(); pulsa(b); } });
+$('#z').addEventListener('keydown', e => { if ((e.key === ' ' || e.key === 'Enter') && !e.repeat && e.target.dataset.e) { e.preventDefault(); pulsa(e.target); } });
+addEventListener('contextmenu', e => e.preventDefault());
+document.addEventListener('visibilitychange', () => { if (!document.hidden && modo !== null) conecta(); });
+/* Mantiene la pantalla encendida (solo funciona con https) */
+const despierta = () => { if (!document.hidden) navigator.wakeLock?.request('screen').catch(() => {}); };
+document.addEventListener('visibilitychange', despierta); addEventListener('pointerdown', despierta, { once: true }); despierta();
+let g = null; try { g = localStorage.modo; } catch {}
+if (g === '0' || g === '1' || g === '2') elige(+g); else fetch('/vivo?rol=boton&k=' + encodeURIComponent(C)).then(async r => { if (!r.ok) { $('#elige p').textContent = 'Este enlace no es válido. Escanea el código de botones que aparece en el tablero.'; document.querySelectorAll('#elige button').forEach(b => b.hidden = true); return; } const l = r.body.getReader(); let t = ''; for (;;) { const { value, done } = await l.read(); if (done) break; t += new TextDecoder().decode(value); const m = t.match(/event: estado\ndata: (.*)\n\n/); if (m) { E = E || JSON.parse(m[1]); pinta(); l.cancel(); break; } } }).catch(() => {});
+}
+</script></body></html>

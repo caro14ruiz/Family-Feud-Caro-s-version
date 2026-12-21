@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="es-MX"><head><meta charset="utf-8"><title>Host · Duelo Familiar</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><link rel="stylesheet" href="comun.css">
+<style>
+html{scroll-padding:80px 0 100px}
+body{height:auto;min-height:100%;background:#fdeef0;padding-bottom:calc(76px + env(safe-area-inset-bottom))}
+header{position:sticky;top:0;z-index:3;background:var(--tinta);color:#fff;padding:max(8px,env(safe-area-inset-top)) 14px 8px}
+header>div{max-width:640px;margin:auto;display:grid;grid-template-columns:1fr auto 1fr;gap:10px;align-items:center;text-align:center;line-height:1.15}
+header b{display:block;font:400 26px/1 var(--t)}header span{font-size:14px;overflow-wrap:anywhere}
+#linea{background:var(--mal);color:#fff;text-align:center;padding:8px;font-weight:700}
+main{max-width:640px;margin:auto;padding:14px;display:grid;gap:14px}
+h2{font:400 21px/1.1 var(--t);margin:8px 0 0}
+button{border:0;border-radius:12px;min-height:48px;padding:8px 12px;font-weight:700;background:#fff;box-shadow:0 0 0 2px #5a0f2626;line-height:1.15}
+button:active{transform:scale(.97)}button:disabled{opacity:.4}
+.p{background:var(--tinta);color:#fff;box-shadow:none}.f{background:var(--acento);box-shadow:none}
+.a{background:var(--a2);color:#fff;box-shadow:none}.b{background:var(--b2);color:#fff;box-shadow:none}
+.g{display:grid;gap:8px;grid-template-columns:repeat(var(--n,2),1fr)}
+#q{font:700 22px/1.2 var(--c);margin:0}#guia{margin:0;font-size:16px}
+#res button{display:grid;grid-template-columns:28px 1fr auto;gap:8px;align-items:center;width:100%;text-align:left;margin-bottom:7px;font-size:17px;min-height:50px}
+#res .on{background:var(--tinta);color:#fff}#res em{font:400 21px/1 var(--t)}
+#x{background:var(--mal);color:#fff;font:400 30px/1 var(--t);min-height:76px;box-shadow:none}
+.sel{outline:4px solid var(--acento);outline-offset:-1px}
+.seg button.sel{background:var(--acento);outline:0;box-shadow:none;color:var(--tinta)}
+nav{position:fixed;inset:auto 0 0;background:var(--tinta);padding:8px 8px max(8px,env(safe-area-inset-bottom));display:flex;justify-content:center;gap:6px;z-index:3}
+nav button{flex:1;max-width:200px;background:none;color:#fff;box-shadow:none}nav .sel{background:var(--acento);color:var(--tinta);outline:0}
+input,textarea{width:100%;border:2px solid #5a0f2655;border-radius:10px;background:#fff;padding:10px 12px;min-height:48px;font-size:16px}
+label{display:grid;gap:4px;font-weight:600}
+.fila{display:grid;grid-template-columns:1fr 84px;gap:8px;margin-bottom:8px}
+.pq{display:grid;grid-template-columns:1fr auto auto;gap:8px;align-items:center;padding:10px 0;border-bottom:2px solid #5a0f261f}
+.pq.us>span{opacity:.5}.pq small{display:block}
+#error{display:grid;place-content:center;text-align:center;min-height:80vh;padding:24px;font-size:20px}
+#msg{position:fixed;left:50%;translate:-50% 0;bottom:calc(88px + env(safe-area-inset-bottom));background:var(--tinta);color:#fff;border-radius:9em;padding:10px 20px;z-index:4;width:max-content;max-width:92vw}
+</style></head><body>
+<div id="error" hidden>Este enlace no es válido. Escanea el código del host que aparece en el tablero (presiona Q en la computadora para mostrarlo).</div>
+<div id="app"><header><div><div><b id="s0">0</b><span id="n0"></span></div><div><b id="bo" style="color:#ffe08a">0</b><span>en juego</span></div><div><b id="s1">0</b><span id="n1"></span></div></div></header>
+<div id="linea" hidden></div>
+
+<main id="t-juego">
+<p id="q"></p><p id="guia"></p>
+<div class="g"><button class="p" id="ver"></button><button class="f" id="arm"></button></div>
+<div id="res"></div>
+<button id="x"></button>
+<div class="g"><button data-a='{"a":"x","suelta":true}'>X sin contar</button><button data-a='{"a":"quitarX"}' id="qx">Quitar una X</button></div>
+<h2>Turno</h2><div class="g seg"><button id="t0"></button><button id="t1"></button></div>
+<h2>Dar los puntos de la ronda</h2><div class="g"><button class="a" id="d0"></button><button class="b" id="d1"></button></div>
+<div class="g"><button id="des" data-a='{"a":"deshacer"}'>Deshacer</button><button class="p" data-a='{"a":"siguiente"}' id="sig">Siguiente pregunta</button></div>
+<h2>Valor de la ronda</h2><div class="g seg" style="--n:3" id="mu"><button>Normal</button><button>Dobles</button><button>Triples</button></div>
+<h2>Reloj</h2><div class="g" style="--n:4"><button data-a='{"a":"reloj","s":5}'>5 s</button><button data-a='{"a":"reloj","s":10}'>10 s</button><button data-a='{"a":"reloj","s":30}'>30 s</button><button data-a='{"a":"reloj","s":0}'>Parar</button></div>
+<h2>Sonidos y animaciones</h2><div class="g" style="--n:3" id="so"></div>
+</main>
+
+<main id="t-preg" hidden><button class="p" id="nuevaq">Agregar pregunta</button>
+<form id="ed" hidden><h2 id="edt"></h2><label>Pregunta<textarea id="eq" rows="2" maxlength="160"></textarea></label>
+<h2>Respuestas y puntos</h2><p style="margin:4px 0 10px">De la más popular a la menos popular. Deja vacías las que no uses.</p><div id="er"></div>
+<div class="g"><button type="button" id="ecan">Cancelar</button><button class="f">Guardar</button></div><button type="button" id="ebor" style="margin-top:8px;width:100%;color:#b00d20">Eliminar pregunta</button></form>
+<input id="bus" type="search" placeholder="Buscar pregunta" aria-label="Buscar pregunta"><div id="lis"></div></main>
+
+<main id="t-aj" hidden><h2>Equipos</h2><form id="eqs"></form>
+<h2>Pantalla del proyector</h2><div class="g"><button data-a='{"a":"pantalla","p":"lobby"}'>Mostrar códigos QR</button><button data-a='{"a":"pantalla","p":"juego"}'>Volver al juego</button></div>
+<button class="f" data-a='{"a":"ganador"}'>Anunciar ganador</button>
+<h2>Conexiones</h2><p id="cx" style="margin:0"></p>
+<h2>Partida nueva</h2><p style="margin:0">Borra puntos y preguntas usadas. Los nombres se quedan.</p><button id="rei" style="color:#b00d20">Empezar de cero</button></main>
+<nav><button data-t="juego" class="sel">Juego</button><button data-t="preg">Preguntas</button><button data-t="aj">Ajustes</button></nav></div>
+<div id="msg" role="status" hidden></div>
+<script>
+{
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+let K = new URLSearchParams(location.search).get('k'); try { if (K) localStorage.k = K; else K = localStorage.k; } catch {}
+let E, B = [], bv = 0, es, ed = null, tm;
+const msg = t => { const m = $('#msg'); m.textContent = t; m.hidden = false; clearTimeout(tm); tm = setTimeout(() => m.hidden = true, 2400); };
+const api = async (u, d) => { try { const r = await fetch(u, { method: d ? 'POST' : 'GET', headers: { 'x-clave': encodeURIComponent(K || '') }, body: d && JSON.stringify(d) }); if (r.status === 403) { malo(); return; } return await r.json(); } catch { msg('No hay conexión con el juego'); } };
+const acc = d => { navigator.vibrate?.(15); return api('/api/accion', d); };
+const malo = () => { $('#error').hidden = false; $('#app').hidden = true; es?.close(); };
+
+$('#so').innerHTML = [['bien', 'Correcto'], ['mal', 'Error'], ['timbre', 'Timbre'], ['redoble', 'Redoble'], ['aplausos', 'Aplausos'], ['risas', 'Risas'], ['triste', 'Trombón triste'], ['fanfarria', 'Fanfarria'], ['tema', 'Música']].map(([s, t]) => `<button data-a='{"a":"sonido","s":"${s}"}'>${t}</button>`).join('') + `<button class="f" data-a='{"a":"confeti"}'>Confeti</button><button data-a='{"a":"callar"}'>Silencio</button>`;
+$('#eqs').innerHTML = [0, 1].map(i => `<div class="fila"><label>Nombre<input id="nom${i}" maxlength="18"></label><label>Puntos<input id="pun${i}" type="number" inputmode="numeric" min="0"></label></div>`).join('') + '<button class="f" style="width:100%">Guardar equipos</button>';
+
+function pinta() {
+  const [a, b] = E.equipos, hay = !!E.q;
+  [a, b].forEach((e, i) => { $('#s' + i).textContent = e.s; $('#n' + i).textContent = e.n; $('#t' + i).textContent = e.n; $('#t' + i).classList.toggle('sel', E.turno === i); $('#d' + i).textContent = `${E.bote} a ${e.n}`; $('#d' + i).disabled = !E.bote;
+    if (![$('#nom' + i), $('#pun' + i)].includes(document.activeElement) && !$('#eqs').dataset.sucio) { $('#nom' + i).value = e.n; $('#pun' + i).value = e.s; } });
+  $('#bo').textContent = E.bote;
+  $('#q').textContent = hay ? E.q.q : 'Todavía no hay pregunta en juego';
+  const otro = E.turno === null ? null : E.equipos[1 - E.turno].n;
+  $('#guia').textContent = !hay ? 'Toca “Siguiente pregunta” o elige una en la pestaña Preguntas.' : E.dado !== null ? 'Ronda terminada. Puedes destapar las que faltan y pasar a la siguiente.' : E.primero !== null && !E.rev.some(Boolean) && !E.x ? `${E.equipos[E.primero].n} presionó primero.` : E.x >= 3 ? (otro ? `Tres X. ${otro} puede robar con una sola respuesta.` : 'Tres X. El otro equipo puede robar.') : E.armado ? 'Botones activos, esperando al primero…' : !E.visible ? 'Lee la pregunta y muéstrala cuando quieras.' : 'Toca una respuesta para destaparla.';
+  $('#ver').textContent = E.visible ? 'Ocultar pregunta' : 'Mostrar pregunta'; $('#ver').disabled = !hay;
+  $('#arm').textContent = E.armado ? 'Desactivar botones' : 'Activar botones'; $('#arm').disabled = !E.con.botones[0] && !E.con.botones[1];
+  $('#res').innerHTML = hay ? E.q.r.map((r, i) => `<button data-i="${i}" class="${E.rev[i] ? 'on' : ''}" aria-pressed="${E.rev[i]}"><b>${i + 1}</b><span>${esc(r.t)}</span><em>${+r.p}</em></button>`).join('') : '';
+  $('#x').textContent = `X  (${E.x} de 3)`; $('#x').disabled = !hay; $('#qx').disabled = !E.x; $('#des').disabled = !E.deshacer;
+  $$('#mu button').forEach((m, i) => m.classList.toggle('sel', E.mult === i + 1));
+  const l = $('#linea'); l.hidden = !!E.con.tablero; l.textContent = 'El tablero no está abierto en la computadora';
+  $('#cx').textContent = `Tablero: ${E.con.tablero ? 'conectado' : 'sin abrir'}. Botón de ${a.n}: ${E.con.botones[0] ? 'conectado' : 'sin conectar'}. Botón de ${b.n}: ${E.con.botones[1] ? 'conectado' : 'sin conectar'}.`;
+  if (E.bancoV !== bv) { bv = E.bancoV; api('/api/preguntas').then(d => { if (d) { B = d; lista(); } }); } else lista();
+}
+let firma;
+function lista() { const t = $('#bus').value.trim().toLowerCase(), f = JSON.stringify([bv, B.length, E.usadas, E.q?.id, t]); if (f === firma) return; firma = f;
+  $('#lis').innerHTML = B.filter(p => p.q.toLowerCase().includes(t)).map(p => { const u = E.usadas.includes(p.id); return `<div class="pq ${u ? 'us' : ''}"><span>${esc(p.q)}<small>${p.r.length} ${p.r.length === 1 ? "respuesta" : "respuestas"}${E.q?.id === p.id ? ', en juego' : u ? ', ya usada' : ''}</small></span><button data-ed="${esc(p.id)}">Editar</button><button class="f" data-ju="${esc(p.id)}">Jugar</button></div>`; }).join('') || '<p>No hay preguntas con ese texto.</p>'; }
+function tab(t) { $$('nav button').forEach(b => b.classList.toggle('sel', b.dataset.t === t)); ['juego', 'preg', 'aj'].forEach(x => $('#t-' + x).hidden = x !== t); scrollTo(0, 0); }
+function editar(p) { ed = p || {}; $('#ed').hidden = false; $('#edt').textContent = p ? 'Editar pregunta' : 'Pregunta nueva'; $('#eq').value = p?.q || ''; $('#ebor').hidden = !p;
+  $('#er').innerHTML = Array.from({ length: 8 }, (_, i) => `<div class="fila"><input id="rt${i}" maxlength="60" placeholder="Respuesta ${i + 1}" aria-label="Respuesta ${i + 1}"><input id="rp${i}" type="number" inputmode="numeric" min="0" max="999" placeholder="Pts" aria-label="Puntos de la respuesta ${i + 1}"></div>`).join('');
+  p?.r.forEach((r, i) => { $('#rt' + i).value = r.t; $('#rp' + i).value = r.p; }); $('#nuevaq').hidden = $('#bus').hidden = $('#lis').hidden = true; scrollTo(0, 0); }
+function cierra() { $('#ed').hidden = true; $('#nuevaq').hidden = $('#bus').hidden = $('#lis').hidden = false; }
+// Pide un segundo toque antes de borrar algo
+function seguro(b, f) { const t = b.textContent; let h; b.onclick = () => { if (h) { clearTimeout(h); h = 0; b.textContent = t; f(); } else { b.textContent = 'Toca otra vez para confirmar'; h = setTimeout(() => { h = 0; b.textContent = t; }, 3000); } }; }
+
+document.addEventListener('click', async e => { const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.a) { const d = JSON.parse(b.dataset.a), r = await acc(d); if (r?.ok === false) msg(d.a === 'siguiente' ? 'Ya usaron todas las preguntas' : 'No hay nada que cambiar'); else if (d.a === 'siguiente') scrollTo(0, 0); }
+  else if (b.dataset.i) acc({ a: 'revelar', i: +b.dataset.i, v: !E.rev[b.dataset.i] });
+  else if (b.dataset.t) tab(b.dataset.t);
+  else if (b.dataset.ju) { acc({ a: 'cargar', id: b.dataset.ju }); tab('juego'); }
+  else if (b.dataset.ed) editar(B.find(p => p.id === b.dataset.ed)); });
+$('#x').onclick = () => acc({ a: 'x' }); $('#ver').onclick = () => acc({ a: 'visible', v: !E.visible }); $('#arm').onclick = () => acc({ a: 'armar', v: !E.armado });
+[0, 1].forEach(i => { $('#t' + i).onclick = () => acc({ a: 'turno', e: E.turno === i ? null : i }); $('#d' + i).onclick = () => acc({ a: 'dar', e: i }); });
+$$('#mu button').forEach((b, i) => b.onclick = () => acc({ a: 'mult', v: i + 1 }));
+$('#bus').oninput = lista; $('#nuevaq').onclick = () => editar(null); $('#ecan').onclick = cierra;
+$('#ed').onsubmit = async e => { e.preventDefault(); const r = Array.from({ length: 8 }, (_, i) => ({ t: $('#rt' + i).value.trim(), p: +$('#rp' + i).value || 0 })).filter(x => x.t);
+  if (!$('#eq').value.trim() || !r.length) return msg('Falta la pregunta o al menos una respuesta'); if ((await api('/api/preguntas', { id: ed.id, q: $('#eq').value, r }))?.ok) { cierra(); msg('Pregunta guardada'); copiaBanco(); } };
+seguro($('#ebor'), async () => { if ((await api('/api/preguntas', { borrar: ed.id }))?.ok) { cierra(); msg('Pregunta eliminada'); copiaBanco(); } });
+seguro($('#rei'), async () => { await acc({ a: 'reiniciar' }); tab('juego'); msg('Partida nueva'); });
+$('#eqs').oninput = () => $('#eqs').dataset.sucio = 1;
+$('#eqs').onsubmit = async e => { e.preventDefault(); document.activeElement?.blur(); for (const i of [0, 1]) { if ($('#nom' + i).value.trim() !== E.equipos[i].n) await acc({ a: 'nombre', e: i, n: $('#nom' + i).value }); if (+$('#pun' + i).value !== E.equipos[i].s) await acc({ a: 'puntos', e: i, s: +$('#pun' + i).value }); }
+  delete $('#eqs').dataset.sucio; pinta(); msg('Equipos guardados'); };
+
+/* En la web gratis el servidor puede reiniciarse y olvidar todo: este celular guarda una copia y se la devuelve. */
+const ls = (k, v) => { try { if (v !== undefined) localStorage[k] = v; return localStorage[k]; } catch { return undefined; } };
+let revisado;
+function respaldo() {
+  if (revisado !== E.arranque) { revisado = E.arranque;
+    if (ls('arranque') && ls('arranque') !== E.arranque) { let g, b; try { g = JSON.parse(ls('partida')); b = JSON.parse(ls('banco')); } catch {}
+      if (b) api('/api/preguntas', { todas: b });
+      if (g && Date.now() - g.t < 432e5 && (g.E.q || g.E.equipos.some(e => e.s))) { ls('arranque', E.arranque); api('/api/accion', { a: 'restaurar', g: g.E }).then(r => r?.ok && msg('Recuperé la partida')); return; } }
+    ls('arranque', E.arranque); }
+  ls('partida', JSON.stringify({ t: Date.now(), E }));
+}
+const copiaBanco = async () => { if (E.enLinea) { const d = await api('/api/preguntas'); if (d) ls('banco', JSON.stringify(d)); } };
+/* Mantiene la pantalla encendida (solo funciona con https) */
+const despierta = () => { if (!document.hidden) navigator.wakeLock?.request('screen').catch(() => {}); };
+document.addEventListener('visibilitychange', despierta); addEventListener('pointerdown', despierta, { once: true }); despierta();
+function conecta() { es?.close(); es = new EventSource('/vivo?rol=host&k=' + encodeURIComponent(K || '')); es.addEventListener('estado', e => { E = JSON.parse(e.data); if (E.enLinea) respaldo(); pinta(); });
+  es.onerror = () => { if (es.readyState === 2) return api('/api/preguntas').then(d => d && setTimeout(conecta, 1000)); $('#linea').hidden = false; $('#linea').textContent = 'Reconectando…'; }; }
+document.addEventListener('visibilitychange', () => { if (!document.hidden) conecta(); });
+K ? conecta() : malo();
+}
+</script></body></html>
